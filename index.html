@@ -1005,9 +1005,9 @@
 
         <div class="hairline"></div>
 
-        <p class="letter-salutation">Estimado(a): <span id="familyName">Invitado(a)</span>,</p>
+        <p class="letter-salutation"><span id="saludoPrefijo">Estimado(a):</span> <span id="familyName">Invitado(a)</span>,</p>
         <p class="letter-body">
-          <span class="tu-texto" data-singular="¡Estamos encantados de invitarte a nuestra boda, el día más importante de nuestras vidas!" data-plural="¡Estamos encantados de invitarlos a nuestra boda, el día más importante de nuestras vidas!">¡Estamos encantados de invitarlos a nuestra boda, el día más importante de nuestras vidas!</span>
+          <span class="tu-texto" data-singular="¡Estamos encantados de invitarte a nuestra boda, el día más importante de nuestras vidas!" data-plural="¡Estamos encantados de invitarlos a nuestra boda, el día más importante de nuestras vidas!">¡Estamos encantados de invitarte a nuestra boda, el día más importante de nuestras vidas!</span>
         </p>
         <div class="hairline burgundy"></div>
         <a href="#p3" class="down-arrow-link" aria-label="Bajar a Fecha y Ubicación">↓</a>
@@ -1103,6 +1103,9 @@
         <div class="hairline"></div>
         <p style="font-size: 18px; color: var(--muted);">
           Te sugerimos inspirarte en nuestra paleta de color:
+        </p>
+        <p style="font-size: 16px; color: var(--muted); font-style: italic; line-height: 1.5; margin-top: 8px;">
+          No tiene que ser todo el outfit. Puedes sumarla con un detalle, como una corbata, un pañuelo, unos zapatos o una cartera.
         </p>
 
         <div class="swatches">
@@ -1234,7 +1237,7 @@
 
         <p class="lead-caps">Hemos reservado</p>
         <div class="reserved-num" id="seatCount">[X]</div>
-        <p class="lead-caps tu-texto" data-singular="cupo para ti" data-plural="cupos para ustedes">cupos para ustedes</p>
+        <p class="lead-caps" id="cuposTexto">cupo para ti</p>
 
         <div class="hairline burgundy"></div>
 
@@ -1269,7 +1272,7 @@
         </h2>
         <div class="hairline"></div>
         <p style="font-size: 20px; line-height: 1.65; color: var(--muted); max-width: 340px; margin: 0 auto;">
-          Para nosotros es más importante <span class="tu-texto" data-singular="tu" data-plural="su">tu</span> asistencia, pero si quisieras apoyarnos con un regalo, te dejamos nuestra lista de novios:
+          Para nosotros es más importante <span class="tu-texto" data-singular="tu" data-plural="su">tu</span> asistencia, pero <span class="tu-texto" data-singular="si quieres darnos un regalo, te dejamos" data-plural="si quieren darnos un regalo, les dejamos">si quieres darnos un regalo, te dejamos</span> nuestra lista de novios:
         </p>
         <a class="btn-primary" href="https://club.noviosparis.cl/home/couple-catalog/21063312" target="_blank" rel="noopener">
           Ver lista de novios
@@ -1501,13 +1504,32 @@
       });
     }
 
-    // Texto singular o plural según el enlace: ?cupos=1 es singular; también se puede forzar con &tipo=singular o &tipo=plural
+    // Tres tipos de invitación: singular (1 cupo), pareja (2) y familia (más de 2).
+    // Se puede forzar con &tipo=singular, &tipo=pareja o &tipo=familia
+    const TIPOS = {
+      singular: { saludo: 'Estimado(a):', nombre: 'Invitado(a)', plural: false },
+      pareja:   { saludo: 'Estimados:',    nombre: 'Invitado(a) y Invitado(a)', plural: true },
+      familia:  { saludo: 'Estimada:',     nombre: 'Familia [X]', plural: true }
+    };
+
     function aplicarTipo() {
       const params = new URLSearchParams(window.location.search);
-      const tipo = params.get('tipo') || (getCupos() === 1 ? 'singular' : 'plural');
+      const cupos = getCupos();
+      let tipo = params.get('tipo');
+      if (tipo === 'plural') tipo = 'pareja';
+      if (!TIPOS[tipo]) tipo = cupos === 2 ? 'pareja' : (cupos > 2 ? 'familia' : 'singular');
+      const cfg = TIPOS[tipo];
+
+      document.getElementById('saludoPrefijo').textContent = cfg.saludo;
+      if (!params.get('familia')) document.getElementById('familyName').textContent = cfg.nombre;
+
       document.querySelectorAll('.tu-texto').forEach((el) => {
-        el.textContent = tipo === 'singular' ? el.dataset.singular : el.dataset.plural;
+        el.textContent = cfg.plural ? el.dataset.plural : el.dataset.singular;
       });
+
+      const cuposEl = document.getElementById('cuposTexto');
+      if (cfg.plural) cuposEl.textContent = 'cupos para ustedes';
+      else cuposEl.textContent = cupos === 1 ? 'cupo para ti' : 'cupos para ti';
     }
     aplicarTipo();
 
